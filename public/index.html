@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <link rel="icon" href="data:," />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#070a14" />
+  <title>NEON STRIKE 3D — Blox Fruits &amp; Hypershot Edition</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" defer></script>
+  <script src="/socket.io/socket.io.js" defer></script>
+
+  <script src="/shared/gameData.js" defer></script>
+  <script src="/js/audio.js" defer></script>
+  <script src="/js/progression.js" defer></script>
+  <script src="/js/map3d.js" defer></script>
+  <script src="/js/practice3d.js" defer></script>
+  <script src="/js/client3d.js" defer></script>
+  <script src="/js/main.js" defer></script>
+</head>
+<body>
+  <canvas id="menu-bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- MOBILE PORTRAIT -> LANDSCAPE ROTATE OVERLAY -->
+  <div id="rotate-overlay" class="rotate-overlay" aria-live="polite">
+    <div class="rotate-card">
+      <div class="rotate-icon">📱</div>
+      <h2>ROTATE FOR LANDSCAPE</h2>
+      <p>Turn your phone sideways to play NEON STRIKE 3D in full horizontal view!</p>
+      <button id="btn-force-landscape" class="btn btn-primary">⛶ TAP FOR FULLSCREEN LANDSCAPE</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 1: MAIN MENU -->
+  <section id="screen-menu" class="screen active">
+    <div class="glass-panel menu-card">
+      <div class="badge-tag">EXHIBITION EDITION • 6 MODES • 10 MAPS</div>
+      <h1 class="game-logo">NEON <span>STRIKE</span> 3D</h1>
+      <p class="tagline">Full-Body Skins • Superpowers • Solo &amp; Online</p>
+
+      <div class="level-card glass-subpanel">
+        <div class="level-row">
+          <span id="menu-level-badge" class="level-badge">LVL 1</span>
+          <span id="menu-gems-text" style="color:#ffd166;">💎 0 GEMS</span>
+          <span id="menu-xp-text">0 / 100 XP</span>
+        </div>
+        <div class="stat-track"><div id="menu-xp-bar" class="stat-fill"></div></div>
+        <div id="menu-unlock-text" class="unlock-note">Unlocked: Pulse Pistol, Viper SMG, 6 Starters</div>
+      </div>
+
+      <div class="join-box">
+        <input id="input-player-name" type="text" maxlength="14" placeholder="Your Runner Name" value="ACE" />
+        <button id="btn-open-solo" class="btn btn-primary">PLAY SINGLE PLAYER (CHOOSE MODE &amp; MAP)</button>
+        <div class="room-row">
+          <input id="input-room-code" type="text" maxlength="4" placeholder="ROOM CODE" />
+          <button id="btn-join-room" class="btn btn-secondary">JOIN ONLINE</button>
+        </div>
+        <button id="btn-open-mp-create" class="btn btn-secondary">CREATE ONLINE ROOM (CHOOSE MODE &amp; MAP)</button>
+        <button id="btn-practice-range" class="btn btn-ghost" style="border-color:#00ff9d;color:#00ff9d;">🎯 PRACTICE RANGE (SOLO TARGETS)</button>
+      </div>
+
+      <p id="menu-error" class="error-text"></p>
+
+      <div class="menu-footer-btns">
+        <button id="btn-gun-shop" class="btn btn-ghost" style="border-color:#00ff9d;color:#00ff9d;">🔫 GUN SHOP</button>
+        <button id="btn-shop" class="btn btn-ghost" style="border-color:#ffd166;color:#ffd166;">💎 ABILITY SHOP</button>
+        <button id="btn-missions" class="btn btn-ghost" style="border-color:#ff2e93;color:#ff2e93;">🎯 MISSIONS</button>
+        <button id="btn-hall-of-fame" class="btn btn-ghost" style="border-color:#00f0ff;color:#00f0ff;">🏆 HALL OF FAME</button>
+        <button id="btn-unlocks" class="btn btn-ghost">LEVEL UNLOCKS</button>
+        <button id="btn-howto" class="btn btn-ghost">CONTROLS</button>
+        <button id="btn-settings" class="btn btn-ghost">SETTINGS</button>
+        <button id="btn-menu-fullscreen" class="btn btn-ghost" style="border-color:#ffd166;color:#ffd166;">⛶ FULLSCREEN</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: GAME MODE SELECTION (6 LARGE MODE CARDS) -->
+  <section id="screen-mode-select" class="screen">
+    <div class="glass-panel lobby-container">
+      <div class="screen-header">
+        <button id="btn-mode-back" class="btn btn-ghost">← BACK TO MENU</button>
+        <h2>SELECT GAME MODE</h2>
+        <div class="solo-controls-bar">
+          <label for="opt-mode-diff">AI:</label>
+          <select id="opt-mode-diff">
+            <option value="easy">Easy (×1.0 Score)</option>
+            <option value="normal" selected>Normal (×1.5 Score)</option>
+            <option value="hard">Hard (×2.2 Score)</option>
+          </select>
+        </div>
+      </div>
+      <div id="mode-grid" class="mode-grid"></div>
+      <div class="screen-footer">
+        <button id="btn-to-map-select" class="btn btn-primary">CHOOSE MAP →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: MAP SELECTION (10 MAP CARDS WITH PREVIEWS) -->
+  <section id="screen-map-select" class="screen">
+    <div class="glass-panel lobby-container">
+      <div class="screen-header">
+        <button id="btn-map-back" class="btn btn-ghost">← BACK TO MODES</button>
+        <h2>SELECT ARENA MAP (<span id="map-mode-label">BATTLE ROYALE</span>)</h2>
+        <button id="btn-to-setup" class="btn btn-primary">CONTINUE →</button>
+      </div>
+      <div id="map-grid" class="map-grid"></div>
+    </div>
+  </section>
+
+  <!-- SCREEN 3B: WEAPON LOADOUT & SHOWCASE (LEFT PRIMARY, CENTER SHOWCASE, RIGHT SECONDARY/MELEE) -->
+  <section id="screen-loadout" class="screen">
+    <div class="glass-panel lobby-container" style="width:min(1120px,97vw);">
+      <div class="screen-header">
+        <button id="btn-loadout-back" class="btn btn-ghost">← BACK TO MAPS</button>
+        <h2>WEAPON LOADOUT &amp; SHOWCASE</h2>
+        <button id="btn-loadout-continue" class="btn btn-primary">CONTINUE TO PLAYER →</button>
+      </div>
+
+      <div class="loadout-3col">
+        <!-- Left Side Menu: Primary Guns -->
+        <div class="glass-subpanel loadout-col">
+          <h3>PRIMARY WEAPONS [1]</h3>
+          <div id="primary-cat-tabs" class="cat-tabs"></div>
+          <div id="primary-gun-list" class="gun-list"></div>
+        </div>
+
+        <!-- Center: Weapon Showcase -->
+        <div class="glass-subpanel loadout-center">
+          <canvas id="gun-showcase-canvas" width="260" height="150"></canvas>
+          <h3 id="showcase-gun-name">AK</h3>
+          <p id="showcase-gun-cat" class="preview-role">Primary • Rifle</p>
+          <p id="showcase-gun-desc" class="sub-note"></p>
+          <div id="showcase-gun-stats" class="gun-stats-grid"></div>
+          <div id="trail-color-row" class="trail-row"></div>
+          <div class="equipped-summary">
+            <span><strong>[1] Primary:</strong> <em id="eq-primary">AK</em></span>
+            <span><strong>[2] Secondary:</strong> <em id="eq-secondary">Dual Blasters</em></span>
+            <span><strong>[3] Melee:</strong> <em id="eq-melee">Karambit</em></span>
+          </div>
+          <button id="btn-loadout-continue-center" class="btn btn-primary full-width">CONTINUE →</button>
+        </div>
+
+        <!-- Right Side Menu: Secondary & Melee -->
+        <div class="glass-subpanel loadout-col">
+          <h3>SECONDARY [2] &amp; MELEE [3]</h3>
+          <div id="secondary-gun-list" class="gun-list" style="max-height:22vh;"></div>
+          <h4 style="margin-top:8px;font-family:var(--font-title);font-size:11px;color:#ffd166;">MELEE WEAPONS [3]</h4>
+          <div id="melee-gun-list" class="gun-list" style="max-height:22vh;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 4A: SINGLE PLAYER SETUP -->
+  <section id="screen-solo-setup" class="screen">
+    <div class="glass-panel lobby-container">
+      <div class="screen-header">
+        <button id="btn-solo-back" class="btn btn-ghost">← BACK TO LOADOUT</button>
+        <h2>RUNNER &amp; SQUAD SETUP</h2>
+        <div class="solo-controls-bar">
+          <label for="opt-solo-bots">RUNNERS: <strong id="val-solo-bots">16</strong></label>
+          <input id="opt-solo-bots" type="range" min="4" max="16" value="16" />
+          <select id="opt-solo-teams">
+            <option value="1">Solo FFA</option>
+            <option value="2">2 Teams</option>
+            <option value="3">3 Teams</option>
+            <option value="4" selected>4 Teams</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="lobby-grid">
+        <div class="glass-subpanel">
+          <h3>SELECT YOUR RUNNER &amp; SKIN (OR GROUP WITH BOTS)</h3>
+          <div id="solo-char-grid" class="char-grid"></div>
+          <div id="solo-power-preview" class="power-preview"></div>
+        </div>
+
+        <div class="glass-subpanel">
+          <h3>SKIN SHOWCASE &amp; ABILITIES</h3>
+          <div class="showcase-row">
+            <canvas id="solo-skin-canvas" width="120" height="140"></canvas>
+            <div class="ability-pickers">
+              <label>Main Power [Q]:
+                <select id="opt-solo-main-power"></select>
+              </label>
+              <label>Ultimate [X]:
+                <select id="opt-solo-ult-power"></select>
+              </label>
+              <label>Power Fruit (Aura):
+                <select id="opt-solo-fruit"></select>
+              </label>
+            </div>
+          </div>
+          <h3 style="margin-top:10px;">YOUR SQUAD (<span id="solo-squad-count">1</span>)</h3>
+          <div id="solo-squad-chips" class="squad-chips"></div>
+          <p id="solo-summary-note" class="sub-note" style="margin-top:8px;"></p>
+          <button id="btn-deploy-solo" class="btn btn-primary full-width">DEPLOY TO 3D ARENA</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 4B: ONLINE MULTIPLAYER LOBBY -->
+  <section id="screen-lobby" class="screen">
+    <div class="glass-panel lobby-container">
+      <div class="screen-header">
+        <button id="btn-lobby-back" class="btn btn-ghost">← LEAVE TO MENU</button>
+        <div>
+          <h2>ROOM: <span id="lobby-code" class="code-pill">----</span></h2>
+          <p id="lobby-mode-map" class="sub-note">BATTLE ROYALE • NEON DISTRICT</p>
+        </div>
+        <div class="lobby-actions">
+          <label for="opt-mp-bots" style="font-size:12px;">TOTAL: <strong id="val-mp-bots">16</strong></label>
+          <input id="opt-mp-bots" type="range" min="4" max="16" value="16" style="width:90px;" />
+          <button id="btn-start-match" class="btn btn-primary hidden">START MATCH</button>
+          <span id="lobby-wait-msg" class="wait-msg">Waiting for host...</span>
+        </div>
+      </div>
+
+      <div class="lobby-grid">
+        <div class="glass-subpanel">
+          <h3>SELECT RUNNER, SKIN &amp; TEAM</h3>
+          <div id="lobby-team-row" class="team-btn-row"></div>
+          <div id="mp-char-grid" class="char-grid"></div>
+          <div id="mp-power-preview" class="power-preview"></div>
+        </div>
+
+        <div class="glass-subpanel">
+          <h3>SKIN SHOWCASE &amp; ABILITIES</h3>
+          <div class="showcase-row">
+            <canvas id="mp-skin-canvas" width="110" height="130"></canvas>
+            <div class="ability-pickers">
+              <label>Main Power [Q]:
+                <select id="opt-mp-main-power"></select>
+              </label>
+              <label>Ultimate [X]:
+                <select id="opt-mp-ult-power"></select>
+              </label>
+              <label>Power Fruit (Aura):
+                <select id="opt-mp-fruit"></select>
+              </label>
+            </div>
+          </div>
+          <div class="qr-mod-row">
+            <img id="lobby-qr" alt="Room QR" width="88" height="88" style="border-radius:8px;border:1px solid #00f0ff;background:#fff;" />
+            <div id="lobby-modifiers" class="mod-toggles">
+              <label><input type="checkbox" data-mod="lowGravity" /> Low Gravity</label>
+              <label><input type="checkbox" data-mod="doubleSpeed" /> 2× Speed</label>
+              <label><input type="checkbox" data-mod="oneShot" /> One-Shot</label>
+              <label><input type="checkbox" data-mod="megaFrenzy" /> Mega Frenzy</label>
+            </div>
+          </div>
+          <div id="host-controls-under-qr" class="host-controls-box">
+            <button id="btn-host-toggle" type="button" class="btn btn-host-toggle">👑 HOST MODE (SPECTATE ONLY)</button>
+            <select id="opt-arena-format" class="arena-format-select" title="Match Format">
+              <option value="1v1">1v1 (2 Players)</option>
+              <option value="2v2">2v2 (4 Players)</option>
+              <option value="3v3">3v3 (6 Players)</option>
+              <option value="4v4" selected>4v4 (8 Players)</option>
+              <option value="ffa">Everyone Solo (FFA)</option>
+            </select>
+          </div>
+          <h3 style="margin-top:8px;">CONNECTED PLAYERS (<span id="lobby-player-count">1</span>)</h3>
+          <ul id="lobby-player-list" class="lobby-player-list" style="max-height:18vh;"></ul>
+          <div class="quick-chat-bar">
+            <button class="btn btn-ghost" onclick="window.NeonStrike.App.sendChat('Follow me!')">Follow me!</button>
+            <button class="btn btn-ghost" onclick="window.NeonStrike.App.sendChat('Ready!')">Ready!</button>
+            <button class="btn btn-ghost" onclick="window.NeonStrike.App.sendChat('GG!')">GG!</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-gun-shop" class="screen modal-screen">
+    <div class="glass-panel modal-card" style="width:min(860px,96vw);">
+      <div class="screen-header">
+        <h2>🔫 GUN SHOP (<span id="gun-shop-gems">0</span> GEMS)</h2>
+        <button class="btn btn-ghost modal-close" data-close="screen-gun-shop">✕</button>
+      </div>
+      <p class="sub-note" style="margin-top:6px;">Buy Primary, Secondary, Heavy, Sniper &amp; Melee weapons with Gems earned from eliminations!</p>
+      <div id="gun-shop-grid" class="shop-grid"></div>
+    </div>
+  </section>
+
+  <section id="screen-shop" class="screen modal-screen">
+    <div class="glass-panel modal-card" style="width:min(820px,96vw);">
+      <div class="screen-header">
+        <h2>💎 ABILITY SHOP (<span id="shop-gems">0</span> GEMS)</h2>
+        <button class="btn btn-ghost modal-close" data-close="screen-shop">✕</button>
+      </div>
+      <p class="sub-note" style="margin-top:6px;">Earn <strong>+500 Gems</strong> per elimination! Quest abilities unlock automatically at 5 and 10 total kills.</p>
+      <div id="shop-grid" class="shop-grid"></div>
+    </div>
+  </section>
+
+  <section id="screen-hof" class="screen modal-screen">
+    <div class="glass-panel modal-card">
+      <div class="screen-header">
+        <h2>🏆 EXHIBITION HALL OF FAME</h2>
+        <button class="btn btn-ghost modal-close" data-close="screen-hof">✕</button>
+      </div>
+      <table class="lb-table">
+        <thead><tr><th>#</th><th>RUNNER</th><th>SCORE</th><th>DIFF</th><th>ELIMS</th><th>WINS</th></tr></thead>
+        <tbody id="hof-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- MODALS -->
+  <section id="screen-unlocks" class="screen modal-screen">
+    <div class="glass-panel modal-card">
+      <div class="screen-header">
+        <h2>LEVEL PROGRESSION &amp; UNLOCKS</h2>
+        <button class="btn btn-ghost modal-close" data-close="screen-unlocks">✕</button>
+      </div>
+      <div id="unlocks-list" class="unlocks-list"></div>
+    </div>
+  </section>
+
+  <section id="screen-howto" class="screen modal-screen">
+    <div class="glass-panel modal-card">
+      <div class="screen-header">
+        <h2>CONTROLS &amp; MAP MECHANICS</h2>
+        <button class="btn btn-ghost modal-close" data-close="screen-howto">✕</button>
+      </div>
+      <ul class="key-list">
+        <li><kbd>W A S D</kbd> Move • <kbd>Space</kbd> Jump • <kbd>C</kbd> Slide • <kbd>Click</kbd> Fire</li>
+        <li><kbd>Q</kbd> Main Power • <kbd>F</kbd> Ultimate • <kbd>R</kbd> Reload • <kbd>Tab</kbd> Leaderboard</li>
+        <li><kbd>E</kbd> Pick Up Loot / Use Supply Terminal (costs 1 Kill Token for full HP+Armor)</li>
+        <li><strong>Cyan Pads:</strong> Jump Pads • <strong>Purple Rings:</strong> Teleport Gates • <strong>Green Zones:</strong> Stealth Hiding</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="screen-settings" class="screen modal-screen">
+    <div class="glass-panel modal-card">
+      <div class="screen-header">
+        <h2>SETTINGS</h2>
+        <button class="btn btn-ghost modal-close" data-close="screen-settings">✕</button>
+      </div>
+      <div class="settings-list">
+        <div class="setting-item">
+          <label for="opt-exhibition-unlock">🔒 Exhibition Mode (Unlock All • Password Required)</label>
+          <input id="opt-exhibition-unlock" type="checkbox" />
+        </div>
+        <div class="setting-item">
+          <label for="opt-volume">Master Volume (<span id="val-volume">70%</span>)</label>
+          <input id="opt-volume" type="range" min="0" max="100" value="70" />
+        </div>
+        <div class="setting-item">
+          <label for="opt-sfx">Sound Effects</label>
+          <input id="opt-sfx" type="checkbox" checked />
+        </div>
+        <div class="setting-item">
+          <label for="opt-music">Cyber Synth Music</label>
+          <input id="opt-music" type="checkbox" checked />
+        </div>
+        <div class="setting-item">
+          <label for="opt-gfx-quality">Graphics Quality (FPS)</label>
+          <select id="opt-gfx-quality">
+            <option value="0.55">Ultra-Fast (Max FPS)</option>
+            <option value="0.70" selected>Fast (Balanced)</option>
+            <option value="1.0">HD (100%)</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <label for="opt-sensitivity">Look Sensitivity</label>
+          <input id="opt-sensitivity" type="range" min="1" max="10" value="5" />
+        </div>
+        <div class="setting-item">
+          <label for="opt-voice">Voice Announcer</label>
+          <input id="opt-voice" type="checkbox" checked />
+        </div>
+        <div class="setting-item">
+          <label for="opt-auto-reset">Exhibition Auto-Reset (15s)</label>
+          <input id="opt-auto-reset" type="checkbox" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+
+  <!-- EXHIBITION MODE PASSWORD MODAL (advik@123$) -->
+  <section id="screen-exhibition-pw" class="screen modal-screen">
+    <div class="glass-panel modal-card" style="width:min(380px,92vw);text-align:center;">
+      <div class="screen-header" style="justify-content:center;">
+        <h2 id="exh-pw-title" style="color:#ffd166;">🔒 EXHIBITION PASSWORD</h2>
+      </div>
+      <p id="exh-pw-desc" class="sub-note" style="margin:8px 0 12px;">Enter operator password to toggle Exhibition Mode.</p>
+      <input id="input-exh-pw" type="password" autocomplete="off" placeholder="Enter password..." style="width:100%;background:#0b1224;color:#eef6ff;border:1.5px solid #ffd166;border-radius:8px;padding:10px 12px;font-size:15px;margin-bottom:8px;text-align:center;" />
+      <p id="exh-pw-error" class="error-text" style="min-height:18px;margin-bottom:8px;"></p>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button id="btn-exh-pw-cancel" class="btn btn-ghost">CANCEL</button>
+        <button id="btn-exh-pw-confirm" class="btn btn-primary">CONFIRM</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STANDALONE PRACTICE RANGE SECTION -->
+  <section id="screen-practice" class="screen" style="padding:0;">
+    <div id="practice-container" style="position:absolute;inset:0;"></div>
+    <div class="crosshair">+</div>
+    <div class="glass-hud" style="position:fixed;top:12px;left:12px;padding:10px 14px;z-index:12;">
+      <strong style="font-family:Orbitron,sans-serif;color:#00ff9d;">🎯 PRACTICE RANGE</strong><br/>
+      <span id="practice-hits" style="font-size:13px;">HITS: 0 • Click arena to aim &amp; shoot • Walk on cyan Zipline!</span>
+    </div>
+    <button id="btn-practice-back" class="hud-exit-btn" style="position:fixed;top:12px;right:12px;z-index:12;">← BACK TO MENU</button>
+  </section>
+
+  <!-- MISSIONS MODAL -->
+  <section id="screen-missions" class="screen modal-screen">
+    <div class="glass-panel modal-card">
+      <div class="screen-header">
+        <h2>🎯 EXHIBITION MISSIONS</h2>
+        <button class="btn btn-ghost modal-close" data-close="screen-missions">✕</button>
+      </div>
+      <div id="missions-list" class="unlocks-list"></div>
+    </div>
+  </section>
+
+  <!-- SCREEN 5: LIVE 3D ARENA -->
+  <section id="screen-game" class="screen">
+    <div id="game-container"></div>
+    <div class="crosshair">+<span id="hit-marker" class="hit-marker">×</span></div>
+    <div id="pointer-hint" class="pointer-hint">Click to aim • Space×2 Double Jump • Shift Dash • Z/X Skills • C Slide • E Loot</div>
+    <div id="damage-popups" class="damage-popups" aria-hidden="true"></div>
+    <div id="damage-vignette"></div>
+
+    <div id="hud">
+      <div class="hud-top-left glass-hud">
+        <div class="hud-brand">NEON STRIKE 3D <span id="hud-room-tag" class="live-dot">SOLO</span></div>
+        <div class="hud-zone-status" id="hud-zone-status">PHASE 1 • INITIAL SAFE ZONE (60s)</div>
+        <div class="hud-sub-stats">
+          <div class="sub-stat-pill"><span class="sub-stat-label">SCORE</span> <span id="hud-score" class="counter-value gold">0</span></div>
+          <div class="sub-stat-pill"><span class="sub-stat-label">TIME</span> <span id="hud-timer" class="counter-value timer">70s</span></div>
+        </div>
+      </div>
+
+      <div class="hud-top-center glass-hud">
+        <div class="counter-box"><span class="counter-label">HEARTS</span><span id="hud-hearts" class="counter-value hearts">♥♥♥</span></div>
+        <div class="counter-divider"></div>
+        <div class="counter-box"><span class="counter-label">ALIVE</span><span id="hud-alive" class="counter-value">16</span></div>
+        <div class="counter-divider"></div>
+        <div class="counter-box"><span class="counter-label">ELIMS</span><span id="hud-kills" class="counter-value accent">00</span></div>
+        <div class="counter-divider"></div>
+        <div class="counter-box"><span class="counter-label">BOUNTY</span><span id="hud-bounty" class="counter-value gold">10K</span></div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="hud-buttons"><button class="hud-exit-btn" style="border-color:#00f0ff;background:rgba(0,240,255,0.18);margin-right:5px;" onclick="window.NeonStrike.App.sendChat('Need help!')">💬 HELP</button><button id="btn-hud-fs" class="hud-exit-btn" style="border-color:#ffd166;background:rgba(255,209,102,0.18);margin-right:5px;">⛶</button><button id="btn-hud-exit" class="hud-exit-btn">← MENU</button></div>
+        <div class="glass-hud kill-feed-box">
+          <div class="kill-feed-title">KILL FEED <span class="live-pill">LIVE</span></div>
+          <ul id="hud-kill-feed"></ul>
+        </div>
+      </div>
+
+      <div id="hud-immortal-banner" class="pickup-toast immortal-banner hidden">🛡️ IMMORTAL: 5s</div>
+      <div id="hud-spectate-banner" class="pickup-toast hidden" style="top:82px;border-color:#ffd166;pointer-events:auto;"></div>
+      <button id="btn-next-cam" class="hud-exit-btn hidden" style="position:fixed;top:114px;left:50%;transform:translateX(-50%);border-color:#ffd166;background:rgba(255,209,102,0.22);z-index:20;pointer-events:auto;">👁 NEXT CAM</button>
+      <div id="hud-power-toast" class="pickup-toast hidden"></div>
+
+      <div class="hud-bottom-left glass-hud">
+        <div class="bar-group">
+          <div class="bar-label"><span>HEALTH</span><span id="hud-hp-text">100 / 100</span></div>
+          <div class="bar-track"><div id="hud-hp-bar" class="bar-fill hp"></div></div>
+        </div>
+        <div class="bar-group">
+          <div class="bar-label"><span>ARMOR</span><span id="hud-armor-text">0 / 100</span></div>
+          <div class="bar-track"><div id="hud-armor-bar" class="bar-fill armor"></div></div>
+        </div>
+        <div class="bar-group">
+          <div class="bar-label"><span>ENERGY</span><span id="hud-energy-text">100 / 100</span></div>
+          <div class="bar-track"><div id="hud-energy-bar" class="bar-fill energy"></div></div>
+        </div>
+        <div class="fruit-badge-row"><span id="hud-fruit-badge" class="fruit-pill">🎯 PURE AIM</span></div>
+        <div class="weapon-active">
+          <span id="hud-weapon-name">PULSE PISTOL</span>
+          <span id="hud-ammo-text">12 / 48</span>
+        </div>
+        <div class="slot-bar">
+          <button id="btn-slot-1" class="slot-btn active">[1] PRI</button>
+          <button id="btn-slot-2" class="slot-btn">[2] SEC</button>
+          <button id="btn-slot-3" class="slot-btn">[3] MEL</button>
+        </div>
+        <div class="power-bar" style="margin-top:5px;">
+          <button id="btn-hud-power" class="power-btn">[Z] SKILL 1</button>
+          <button id="btn-hud-ult" class="power-btn ult">[X] SKILL 2 (0%)</button>
+        </div>
+        <div class="slot-bar" style="margin-top:4px;grid-template-columns:1fr 1fr 1fr;">
+          <button id="btn-hud-dash" class="slot-btn">[SHIFT] DASH</button>
+          <button id="btn-hud-slide" class="slot-btn">[C] SLIDE</button>
+          <button id="btn-hud-fire" class="slot-btn hud-fire-btn">[F] FIRE</button>
+        </div>
+      </div>
+
+      <div class="hud-bottom-right glass-hud minimap-box">
+        <div class="minimap-header"><span style="color:#00ff9d;">● ALLY</span><span style="color:#ff3b5c;">● ENEMY</span></div>
+        <canvas id="minimap-canvas" width="152" height="152"></canvas>
+      </div>
+    </div>
+
+    <div id="leaderboard-overlay" class="overlay hidden">
+      <div class="glass-panel modal-card">
+        <h2>LIVE LEADERBOARD</h2>
+        <table class="lb-table">
+          <thead><tr><th>#</th><th>RUNNER</th><th>TEAM</th><th>ELIMS</th><th>BOUNTY</th><th>STATUS</th></tr></thead>
+          <tbody id="lb-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="mobile-controls" class="mobile-controls">
+      <div id="touch-joystick-zone" class="touch-joystick-zone"><div class="joystick-base"><div id="joystick-thumb" class="joystick-thumb"></div></div></div>
+      <div id="touch-aim-zone" class="touch-aim-zone"></div>
+      <div class="mobile-action-cluster">
+        <button id="m-btn-power" class="m-btn m-btn-small">PWR</button>
+        <button id="m-btn-ult" class="m-btn m-btn-small">ULT</button>
+        <button id="m-btn-jump" class="m-btn m-btn-small">JUMP</button>
+        <button id="m-btn-dash" class="m-btn m-btn-small m-btn-dash">DASH</button>
+        <button id="m-btn-slide" class="m-btn m-btn-small">SLIDE</button>
+        <button id="m-btn-pickup" class="m-btn m-btn-small">LOOT</button>
+        <button id="m-btn-fire" class="m-btn m-btn-fire">FIRE</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 6: MATCH RESULT -->
+  <section id="screen-result" class="screen">
+    <div class="glass-panel end-card">
+      <div id="result-badge" class="badge-tag gold">MATCH COMPLETE</div>
+      <h1 id="result-title" class="end-title win">VICTORY!</h1>
+      <p id="result-subtitle" class="end-runner">TEAM ALPHA WINS</p>
+      <p id="result-final-score" class="xp-gain-text" style="color:#ffd166;font-size:18px;margin-bottom:4px;">FINAL SCORE: 0 PTS</p>
+      <p id="result-xp-gain" class="xp-gain-text">+120 XP EARNED!</p>
+      <div id="result-mvp-row" class="mvp-row"></div>
+      <p id="result-reset-timer" class="sub-note"></p>
+      <table class="lb-table">
+        <thead><tr><th>#</th><th>RUNNER</th><th>SCORE</th><th>ELIMS</th><th>BOUNTY</th></tr></thead>
+        <tbody id="result-lb-body"></tbody>
+      </table>
+      <button id="btn-back-to-menu" class="btn btn-primary full-width">NEXT PLAYER / RETURN TO MENU</button>
+    </div>
+  </section>
+</body>
+</html>

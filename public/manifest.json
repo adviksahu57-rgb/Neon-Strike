@@ -1,0 +1,11 @@
+{
+  "name": "NEON STRIKE 3D",
+  "short_name": "NeonStrike",
+  "description": "Fast 3D arena shooter with Power Fruits, Double Jump, Air Dash & Ziplines",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#070a14",
+  "theme_color": "#070a14",
+  "icons": []
+}
